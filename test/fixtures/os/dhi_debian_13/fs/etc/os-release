@@ -1,0 +1,8 @@
+NAME="Docker Hardened Images (Debian)"
+ID="dhi"
+ID_LIKE="debian"
+VERSION_ID="13"
+VERSION_CODENAME="trixie"
+PRETTY_NAME="Docker Hardened Images/Debian GNU/Linux 13 (trixie)"
+HOME_URL="https://docker.com/products/hardened-images/"
+BUG_REPORT_URL="https://docker.com/support/"

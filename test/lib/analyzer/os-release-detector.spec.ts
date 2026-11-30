@@ -196,6 +196,24 @@ describe("os release parsing", () => {
           prettyName: "SUSE Linux Enterprise Server 15",
         },
       },
+      "dhi debian:13": {
+        dir: "dhi_debian_13",
+        extractActon: "os-release",
+        expected: {
+          name: "debian",
+          version: "13",
+          prettyName: "Docker Hardened Images/Debian GNU/Linux 13 (trixie)",
+        },
+      },
+      "dhi alpine:3.24": {
+        dir: "dhi_alpine_3_24",
+        extractActon: "os-release",
+        expected: {
+          name: "alpine",
+          version: "3.24",
+          prettyName: "Docker Hardened Images/Alpine Linux v3.24",
+        },
+      },
       "redhat:6.5": {
         dir: "redhat_6_5",
         extractActon: "redhat-release",
@@ -254,6 +272,25 @@ describe("OS Release Analyzer - Error Cases", () => {
   });
 
   describe("tryOSRelease", () => {
+    it("should keep ID=dhi when ID_LIKE is missing or not a supported distro", async () => {
+      await expect(
+        releaseAnalyzer.tryOSRelease('ID="dhi"\nVERSION_ID="1"'),
+      ).resolves.toEqual({ name: "dhi", version: "1", prettyName: "" });
+      await expect(
+        releaseAnalyzer.tryOSRelease(
+          'ID="dhi"\nID_LIKE="fedora"\nVERSION_ID="1"',
+        ),
+      ).resolves.toEqual({ name: "dhi", version: "1", prettyName: "" });
+    });
+
+    it("should only remap ID=dhi", async () => {
+      await expect(
+        releaseAnalyzer.tryOSRelease(
+          'ID=ubuntu\nID_LIKE=debian\nVERSION_ID="24.04"',
+        ),
+      ).resolves.toEqual({ name: "ubuntu", version: "24.04", prettyName: "" });
+    });
+
     it("should throw error when ID is missing", async () => {
       const text = "VERSION_ID=20.04\nPRETTY_NAME=Ubuntu";
       await expect(releaseAnalyzer.tryOSRelease(text)).rejects.toThrow(
