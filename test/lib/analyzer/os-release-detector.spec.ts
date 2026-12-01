@@ -203,6 +203,7 @@ describe("os release parsing", () => {
           name: "debian",
           version: "13",
           prettyName: "Docker Hardened Images/Debian GNU/Linux 13 (trixie)",
+          dhiFallback: true,
         },
       },
       "dhi alpine:3.24": {
@@ -212,6 +213,7 @@ describe("os release parsing", () => {
           name: "alpine",
           version: "3.24",
           prettyName: "Docker Hardened Images/Alpine Linux v3.24",
+          dhiFallback: true,
         },
       },
       "redhat:6.5": {

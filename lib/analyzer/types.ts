@@ -70,6 +70,11 @@ export interface OSRelease {
   name: string;
   version: string;
   prettyName: string;
+  /**
+   * Set when a Docker Hardened Image (ID=dhi) was scanned as its ID_LIKE
+   * distro because we have no DHI advisory data yet.
+   */
+  dhiFallback?: boolean;
 }
 
 export interface Binary {

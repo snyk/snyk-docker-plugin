@@ -64,6 +64,50 @@ describe("buildResponse", () => {
     return depGraph.getDepPkgs();
   };
 
+  describe("Docker Hardened Images fallback warning", () => {
+    const warningsOf = (response) =>
+      response.scanResults[0].facts?.find(
+        (fact) => fact.type === "pluginWarnings",
+      )?.data;
+
+    it("warns when a DHI image was scanned as its base distro", async () => {
+      const response = await buildResponse(
+        createMockAnalysis({
+          osRelease: {
+            name: "debian",
+            version: "13",
+            prettyName: "Docker Hardened Images/Debian GNU/Linux 13 (trixie)",
+            dhiFallback: true,
+          },
+        }) as any,
+        undefined,
+        false,
+        undefined,
+        undefined,
+        { parameterWarnings: ["existing warning"] },
+      );
+
+      const parameterChecks = warningsOf(response).parameterChecks;
+      expect(parameterChecks).toHaveLength(2);
+      expect(parameterChecks[0]).toEqual("existing warning");
+      expect(parameterChecks[1]).toContain(
+        "This Docker Hardened Image was scanned as debian 13",
+      );
+    });
+
+    it("does not warn for other images", async () => {
+      const response = await buildResponse(
+        createMockAnalysis({
+          osRelease: { name: "debian", version: "13", prettyName: "" },
+        }) as any,
+        undefined,
+        false,
+      );
+
+      expect(warningsOf(response)).toBeUndefined();
+    });
+  });
+
   describe("ensure fact structure with undefined properties", () => {
     it("should exclude undefined and missing containerConfig properties", async () => {
       const containerConfig: any = {

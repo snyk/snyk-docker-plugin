@@ -8,7 +8,9 @@ export async function tryOSRelease(text: string): Promise<OSRelease | null> {
   if (!idRes) {
     throw new Error("Failed to parse /etc/os-release");
   }
-  const name = resolveDhiBaseDistro(text, idRes[1].replace(/"/g, ""));
+  const id = idRes[1].replace(/"/g, "");
+  const dhiBaseDistro = resolveDhiBaseDistro(text, id);
+  const name = dhiBaseDistro || id;
   const versionRes = text.match(/^VERSION_ID=(.+)$/m);
   let version = versionRes ? versionRes[1].replace(/"/g, "") : "unstable";
 
@@ -22,7 +24,9 @@ export async function tryOSRelease(text: string): Promise<OSRelease | null> {
     prettyName = prettyNameRes[1].replace(/"/g, "");
   }
 
-  return { name, version, prettyName };
+  return dhiBaseDistro
+    ? { name, version, prettyName, dhiFallback: true }
+    : { name, version, prettyName };
 }
 
 // Docker Hardened Images report ID=dhi with the underlying distro in ID_LIKE.
@@ -30,20 +34,19 @@ export async function tryOSRelease(text: string): Promise<OSRelease | null> {
 // than as an unknown OS (which returns no vulnerabilities).
 const DHI_BASE_DISTROS = ["debian", "alpine"];
 
-function resolveDhiBaseDistro(text: string, name: string): string {
-  if (name !== "dhi") {
-    return name;
+function resolveDhiBaseDistro(text: string, id: string): string | undefined {
+  if (id !== "dhi") {
+    return undefined;
   }
   const idLikeRes = text.match(/^ID_LIKE=(.+)$/m);
   if (!idLikeRes) {
-    return name;
+    return undefined;
   }
-  const base = idLikeRes[1]
+  return idLikeRes[1]
     .replace(/"/g, "")
     .trim()
     .split(/\s+/)
     .find((distro) => DHI_BASE_DISTROS.includes(distro));
-  return base || name;
 }
 
 export async function tryLsbRelease(text: string): Promise<OSRelease | null> {
