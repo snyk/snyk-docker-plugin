@@ -7,7 +7,11 @@ import {
   resolveApkOwnership,
   toSymlinkGraph,
 } from "./analyzer/package-managers/apk-ownership";
-import { IntroducingLayerByPackage, StaticAnalysis } from "./analyzer/types";
+import {
+  IntroducingLayerByPackage,
+  OSRelease,
+  StaticAnalysis,
+} from "./analyzer/types";
 import * as facts from "./facts";
 // Module that provides functions to collect and build response after all
 // analyses' are done.
@@ -222,6 +226,25 @@ async function buildResponse(
     additionalFacts.push(imageOsReleasePrettyNameFact);
   }
 
+  let imageOsIdentityFact: facts.ImageOsIdentityFact | undefined;
+  if (
+    depsAnalysis.osRelease?.dhiFallback &&
+    depsAnalysis.osRelease.originalId &&
+    depsAnalysis.osRelease.originalVersion
+  ) {
+    imageOsIdentityFact = {
+      type: "imageOsIdentity",
+      data: {
+        id: depsAnalysis.osRelease.originalId,
+        version: depsAnalysis.osRelease.originalVersion,
+        ...(depsAnalysis.osRelease.originalIdLike && {
+          idLike: depsAnalysis.osRelease.originalIdLike,
+        }),
+      },
+    };
+    additionalFacts.push(imageOsIdentityFact);
+  }
+
   let platformFact: facts.PlatformFact | undefined;
   if (depsAnalysis.platform) {
     platformFact = {
@@ -417,8 +440,13 @@ async function buildResponse(
   additionalFacts.push(pluginVersionFact);
 
   const pluginWarningsData: facts.PluginWarningsFact["data"] = {};
-  if (options?.parameterWarnings && options.parameterWarnings.length > 0) {
-    pluginWarningsData.parameterChecks = options.parameterWarnings;
+  // parameterChecks is the list the CLI prints on `snyk container test`.
+  const userWarnings = [...(options?.parameterWarnings || [])];
+  if (depsAnalysis.osRelease?.dhiFallback) {
+    userWarnings.push(dhiFallbackWarning(depsAnalysis.osRelease));
+  }
+  if (userWarnings.length > 0) {
+    pluginWarningsData.parameterChecks = userWarnings;
   }
   if (depsAnalysis.layerAttributionWarnings?.length) {
     pluginWarningsData.layerAttribution = depsAnalysis.layerAttributionWarnings;
@@ -465,6 +493,14 @@ async function buildResponse(
       },
     ],
   };
+}
+
+function dhiFallbackWarning(osRelease: OSRelease): string {
+  return (
+    `This Docker Hardened Image was scanned as ${osRelease.name} ${osRelease.version}, ` +
+    "as Snyk does not have Docker Hardened Images vulnerability data yet. " +
+    "Results may include vulnerabilities that Docker has already fixed."
+  );
 }
 
 /**

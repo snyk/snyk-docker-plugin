@@ -55,6 +55,15 @@ export interface ImageOsReleasePrettyNameFact {
   data: string;
 }
 
+export interface ImageOsIdentityFact {
+  type: "imageOsIdentity";
+  data: {
+    id: string;
+    version: string;
+    idLike?: string;
+  };
+}
+
 export interface ImageManifestFilesFact {
   type: "imageManifestFiles";
   data: ManifestFile[];
