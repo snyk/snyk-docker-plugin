@@ -495,6 +495,14 @@ async function buildResponse(
   };
 }
 
+function dhiFallbackWarning(osRelease: OSRelease): string {
+  return (
+    `This Docker Hardened Image was scanned as ${osRelease.name} ${osRelease.version}, ` +
+    "as Snyk does not have Docker Hardened Images vulnerability data yet. " +
+    "Results may include vulnerabilities that Docker has already fixed."
+  );
+}
+
 /**
  * Expands the provided dockerfile packages to include transitive dependencies.
  * Transitive dependencies are keyed by their source segments.
@@ -511,14 +519,6 @@ async function buildResponse(
  * @param dependencies - The dependencies of the image.
  * @returns The expanded dockerfile packages.
  */
-function dhiFallbackWarning(osRelease: OSRelease): string {
-  return (
-    `This Docker Hardened Image was scanned as ${osRelease.name} ${osRelease.version}, ` +
-    "as Snyk does not have Docker Hardened Images vulnerability data yet. " +
-    "Results may include vulnerabilities that Docker has already fixed."
-  );
-}
-
 function getUserInstructionDeps(
   dockerfilePackages: DockerFilePackages,
   dependencies: {

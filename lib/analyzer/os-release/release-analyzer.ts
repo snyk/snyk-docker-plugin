@@ -41,7 +41,7 @@ export async function tryOSRelease(text: string): Promise<OSRelease | null> {
 
 // Docker Hardened Images report ID=dhi with the underlying distro in ID_LIKE.
 // We don't have DHI advisory data yet, so scan them as that distro rather
-// than as an unknown OS (which returns no vulnerabilities).
+// than as `dhi`, which has no advisory data (so it returns no vulnerabilities).
 const DHI_BASE_DISTROS = ["debian", "alpine"];
 
 function resolveDhiBaseDistro(
