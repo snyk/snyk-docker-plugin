@@ -70,6 +70,11 @@ describe("buildResponse", () => {
         (fact) => fact.type === "pluginWarnings",
       )?.data;
 
+    const imageOsIdentityOf = (response) =>
+      response.scanResults[0].facts?.find(
+        (fact) => fact.type === "imageOsIdentity",
+      );
+
     it("warns when a DHI image was scanned as its base distro", async () => {
       const response = await buildResponse(
         createMockAnalysis({
@@ -78,6 +83,9 @@ describe("buildResponse", () => {
             version: "13",
             prettyName: "Docker Hardened Images/Debian GNU/Linux 13 (trixie)",
             dhiFallback: true,
+            originalId: "dhi",
+            originalVersion: "13",
+            originalIdLike: "debian",
           },
         }) as any,
         undefined,
@@ -95,6 +103,33 @@ describe("buildResponse", () => {
       );
     });
 
+    it("emits imageOsIdentity fact for DHI images", async () => {
+      const response = await buildResponse(
+        createMockAnalysis({
+          osRelease: {
+            name: "debian",
+            version: "13",
+            prettyName: "Docker Hardened Images/Debian GNU/Linux 13 (trixie)",
+            dhiFallback: true,
+            originalId: "dhi",
+            originalVersion: "13",
+            originalIdLike: "debian",
+          },
+        }) as any,
+        undefined,
+        false,
+      );
+
+      const osIdentityFact = imageOsIdentityOf(response);
+      expect(osIdentityFact).toBeDefined();
+      expect(osIdentityFact.type).toEqual("imageOsIdentity");
+      expect(osIdentityFact.data).toEqual({
+        id: "dhi",
+        version: "13",
+        idLike: "debian",
+      });
+    });
+
     it("does not warn for other images", async () => {
       const response = await buildResponse(
         createMockAnalysis({
@@ -105,6 +140,7 @@ describe("buildResponse", () => {
       );
 
       expect(warningsOf(response)).toBeUndefined();
+      expect(imageOsIdentityOf(response)).toBeUndefined();
     });
   });
 

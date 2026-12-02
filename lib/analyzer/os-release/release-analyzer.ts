@@ -9,8 +9,8 @@ export async function tryOSRelease(text: string): Promise<OSRelease | null> {
     throw new Error("Failed to parse /etc/os-release");
   }
   const id = idRes[1].replace(/"/g, "");
-  const dhiBaseDistro = resolveDhiBaseDistro(text, id);
-  const name = dhiBaseDistro || id;
+  const dhiInfo = resolveDhiBaseDistro(text, id);
+  const name = dhiInfo?.baseDistro || id;
   const versionRes = text.match(/^VERSION_ID=(.+)$/m);
   let version = versionRes ? versionRes[1].replace(/"/g, "") : "unstable";
 
@@ -24,9 +24,19 @@ export async function tryOSRelease(text: string): Promise<OSRelease | null> {
     prettyName = prettyNameRes[1].replace(/"/g, "");
   }
 
-  return dhiBaseDistro
-    ? { name, version, prettyName, dhiFallback: true }
-    : { name, version, prettyName };
+  if (dhiInfo) {
+    return {
+      name,
+      version,
+      prettyName,
+      dhiFallback: true,
+      originalId: id,
+      originalVersion: version,
+      originalIdLike: dhiInfo.idLike,
+    };
+  }
+
+  return { name, version, prettyName };
 }
 
 // Docker Hardened Images report ID=dhi with the underlying distro in ID_LIKE.
@@ -34,7 +44,10 @@ export async function tryOSRelease(text: string): Promise<OSRelease | null> {
 // than as an unknown OS (which returns no vulnerabilities).
 const DHI_BASE_DISTROS = ["debian", "alpine"];
 
-function resolveDhiBaseDistro(text: string, id: string): string | undefined {
+function resolveDhiBaseDistro(
+  text: string,
+  id: string,
+): { baseDistro: string; idLike: string } | undefined {
   if (id !== "dhi") {
     return undefined;
   }
@@ -42,11 +55,14 @@ function resolveDhiBaseDistro(text: string, id: string): string | undefined {
   if (!idLikeRes) {
     return undefined;
   }
-  return idLikeRes[1]
-    .replace(/"/g, "")
-    .trim()
+  const idLike = idLikeRes[1].replace(/"/g, "").trim();
+  const baseDistro = idLike
     .split(/\s+/)
     .find((distro) => DHI_BASE_DISTROS.includes(distro));
+  if (!baseDistro) {
+    return undefined;
+  }
+  return { baseDistro, idLike };
 }
 
 export async function tryLsbRelease(text: string): Promise<OSRelease | null> {

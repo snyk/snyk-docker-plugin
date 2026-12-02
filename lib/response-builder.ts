@@ -226,6 +226,25 @@ async function buildResponse(
     additionalFacts.push(imageOsReleasePrettyNameFact);
   }
 
+  let imageOsIdentityFact: facts.ImageOsIdentityFact | undefined;
+  if (
+    depsAnalysis.osRelease?.dhiFallback &&
+    depsAnalysis.osRelease.originalId &&
+    depsAnalysis.osRelease.originalVersion
+  ) {
+    imageOsIdentityFact = {
+      type: "imageOsIdentity",
+      data: {
+        id: depsAnalysis.osRelease.originalId,
+        version: depsAnalysis.osRelease.originalVersion,
+        ...(depsAnalysis.osRelease.originalIdLike && {
+          idLike: depsAnalysis.osRelease.originalIdLike,
+        }),
+      },
+    };
+    additionalFacts.push(imageOsIdentityFact);
+  }
+
   let platformFact: facts.PlatformFact | undefined;
   if (depsAnalysis.platform) {
     platformFact = {

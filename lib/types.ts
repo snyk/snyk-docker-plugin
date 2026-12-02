@@ -65,6 +65,8 @@ export type FactType =
   | "imageManifestFiles"
   | "imageNames"
   | "imageOsReleasePrettyName"
+  // Original os-release identity for images like Docker Hardened Images that are scanned as a base distro.
+  | "imageOsIdentity"
   | "imageSizeBytes"
   // Hashes of extracted *.jar binaries, hashed with sha1 algorithm
   | "jarFingerprints"

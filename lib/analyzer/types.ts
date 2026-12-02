@@ -75,6 +75,18 @@ export interface OSRelease {
    * distro because we have no DHI advisory data yet.
    */
   dhiFallback?: boolean;
+  /**
+   * Original os-release ID when dhiFallback is true (e.g. "dhi").
+   */
+  originalId?: string;
+  /**
+   * Original os-release VERSION_ID when dhiFallback is true.
+   */
+  originalVersion?: string;
+  /**
+   * Original os-release ID_LIKE value when dhiFallback is true.
+   */
+  originalIdLike?: string;
 }
 
 export interface Binary {

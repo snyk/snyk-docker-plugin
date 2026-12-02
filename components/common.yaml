@@ -28,6 +28,7 @@ schemas:
       - imageManifestFiles
       - imageNames
       - imageOsReleasePrettyName
+      - imageOsIdentity
       - imageSizeBytes
       - hashes
       - jarFingerprints
