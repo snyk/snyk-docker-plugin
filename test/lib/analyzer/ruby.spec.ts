@@ -116,6 +116,34 @@ describe("ruby Gemfile.lock analyzer", () => {
     });
   });
 
+  describe("cyclic lockfiles", () => {
+    it("should skip a cyclic Gemfile.lock and still report other lockfiles", async () => {
+      const cyclic = [
+        "GEM",
+        "  remote: https://rubygems.org/",
+        "  specs:",
+        "    a (1.0.0)",
+        "      b",
+        "    b (1.0.0)",
+        "      a",
+        "",
+        "PLATFORMS",
+        "  ruby",
+        "",
+        "DEPENDENCIES",
+        "  a",
+        "",
+      ].join("\n");
+      const results = await rubyFilesToScannedProjects({
+        "/app/Gemfile.lock": cyclic,
+        "/other/Gemfile.lock": loadFixture("simple.Gemfile.lock"),
+      });
+
+      expect(results).toHaveLength(1);
+      expect(results[0].identity.targetFile).toBe("/other/Gemfile.lock");
+    });
+  });
+
   describe("multiple lockfiles", () => {
     it("should produce two results for Gemfile.lock files in different directories", async () => {
       const content = loadFixture("simple.Gemfile.lock");
@@ -169,6 +197,17 @@ describe("ruby Gemfile.lock analyzer", () => {
       // Bundler isolated layout (vendor/bundle, --path, --deployment)
       "/app/vendor/bundle/ruby/3.3.0/gems/rack-test-0.6.3/Gemfile.lock",
       "/usr/local/bundle/ruby/3.3.0/gems/rbs-3.4.0/Gemfile.lock",
+      // Fixtures nested inside an installed gem (bundler-audit ships these)
+      "/usr/local/bundle/gems/bundler-audit-0.9.2/spec/bundle/unpatched_gems/Gemfile.lock",
+      "/usr/local/lib/ruby/gems/3.3.0/gems/bundler-audit-0.9.2/spec/bundle/secure/Gemfile.lock",
+      // Distro and version-manager gem homes
+      "/var/lib/gems/3.0.0/gems/webpacker-5.4.4/Gemfile.lock",
+      "/usr/share/gems/gems/rack-2.2.3/Gemfile.lock",
+      "/usr/local/rvm/gems/ruby-3.2.0/gems/webpacker-5.4.4/Gemfile.lock",
+      "/opt/jruby/lib/ruby/gems/shared/gems/rack-2.2.3/Gemfile.lock",
+      // vendor/cache unpacked gems and git checkouts
+      "/app/vendor/cache/rails-abc1234def56/Gemfile.lock",
+      "/app/vendor/cache/webpacker-5.4.4/Gemfile.lock",
     ];
 
     const reportedLockfiles = [
@@ -176,6 +215,10 @@ describe("ruby Gemfile.lock analyzer", () => {
       "/usr/local/bundle/Gemfile.lock",
       "/srv/gems/myapp-2/Gemfile.lock",
       "/srv/ruby/myapp/Gemfile.lock",
+      // bundler/gems needs a <name>-<sha> checkout dir to be skipped
+      "/app/bundler/gems/admin/Gemfile.lock",
+      "/app/vendor/cache/Gemfile.lock",
+      "/srv/gems/myapp-2/spec/Gemfile.lock",
     ];
 
     it("should skip gem-home, Bundler isolated, bundle/gems, and bundler/gems lockfiles", () => {

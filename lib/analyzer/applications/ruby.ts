@@ -11,18 +11,34 @@ const debug = Debug("snyk");
 const PACKAGE_MANAGER_TYPE = "rubygems";
 
 /**
- * Lockfiles that are not application lockfiles:
- * - Ruby gem home: .../ruby/gems/<ruby-ver>/gems/<name>-<ver>/Gemfile.lock
- * - Bundler isolated: .../ruby/<abi>/gems/<name>-<ver>/Gemfile.lock
- *   (ABI starts with a digit, e.g. vendor/bundle/ruby/3.3.0/gems/...)
- * - Bundler path:  .../bundle/gems/<name>-<ver>/Gemfile.lock
- * - Git checkouts: .../bundler/gems/<name>-<sha>/Gemfile.lock
+ * Lockfiles that are not application lockfiles: anything inside an installed
+ * gem's directory, at any depth (gems ship test fixtures such as
+ * bundler-audit's spec/bundle/<case>/Gemfile.lock). Gem directories live under:
+ * - a gem home:        .../gems/<ruby-ver>/gems/<name>-<ver>/
+ *   (ruby/gems/3.3.0, /var/lib/gems/3.0.0, rvm gems/ruby-3.2.0, jruby gems/shared)
+ * - a distro gem home: .../gems/gems/<name>-<ver>/ (e.g. /usr/share/gems/gems)
+ * - Bundler isolated:  .../ruby/<abi>/gems/<name>-<ver>/ (ABI starts with a digit,
+ *   e.g. vendor/bundle/ruby/3.3.0/gems)
+ * - Bundler path:      .../bundle/gems/<name>-<ver>/
+ * - git checkouts:     .../bundler/gems/<name>-<sha>/
+ * - vendor cache:      .../vendor/cache/<name>-<ver or sha>/
  *
  * App lockfiles such as /app/Gemfile.lock, /usr/local/bundle/Gemfile.lock,
- * /srv/gems/myapp-2/Gemfile.lock, or /srv/ruby/myapp/Gemfile.lock must not match.
+ * /srv/gems/myapp-2/Gemfile.lock, /srv/ruby/myapp/Gemfile.lock, or
+ * /app/bundler/gems/admin/Gemfile.lock must not match.
  */
-const INSTALLED_GEM_LOCKFILE =
-  /(^|\/)(?:ruby\/gems\/[^/]+\/gems\/[^/]+-[0-9][^/]*|ruby\/[0-9][^/]*\/gems\/[^/]+-[0-9][^/]*|bundle\/gems\/[^/]+-[0-9][^/]*|bundler\/gems\/[^/]+)\/Gemfile\.lock$/;
+const INSTALLED_GEM_LOCKFILE = new RegExp(
+  [
+    "(^|/)(?:",
+    // gem home, distro gem home, Bundler isolated, Bundler path: <name>-<ver>
+    "(?:gems/[^/]+/gems|gems/gems|ruby/[0-9][^/]*/gems|bundle/gems)/[^/]+-[0-9][^/]*",
+    // Bundler git checkouts: <name>-<sha>
+    "|bundler/gems/[^/]+-[0-9a-f]{7,}",
+    // vendor/cache unpacked gems and git checkouts: <name>-<ver or sha>
+    "|vendor/cache/[^/]+-(?:[0-9][^/]*|[0-9a-f]{7,})",
+    ")/(?:[^/]+/)*Gemfile\\.lock$",
+  ].join(""),
+);
 
 export function isInstalledGemLockfile(filePath: string): boolean {
   // Normalize so Windows-style separators still match the layout rule.
