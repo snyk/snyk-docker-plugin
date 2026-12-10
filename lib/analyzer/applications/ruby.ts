@@ -1,5 +1,6 @@
 import { legacy } from "@snyk/dep-graph";
 import * as gemfile from "@snyk/gemfile";
+import { GemDepTreeMap } from "@snyk/gemfile";
 import * as Debug from "debug";
 import { posix as path } from "path";
 import { getErrorMessage } from "../../error-utils";
@@ -9,6 +10,10 @@ import { AppDepsScanResultWithoutTarget, FilePathToContent } from "./types";
 
 const debug = Debug("snyk");
 const PACKAGE_MANAGER_TYPE = "rubygems";
+
+function debugWarn(message: string): void {
+  debug(`@snyk/gemfile: ${message}`);
+}
 
 /**
  * Lockfiles that are not application lockfiles: anything inside an installed
@@ -50,95 +55,13 @@ interface GemfileLockPath {
   manifest?: string;
 }
 
-interface Gemspec {
-  version?: string;
-  [key: string]: unknown;
-}
-
-interface LockFileMeta {
-  dependencies?: { [name: string]: unknown };
-  specs?: { [name: string]: Gemspec };
-}
-
-type GemDepTree = DepTreeDep;
-
-/**
- * @snyk/gemfile writes console.warn for malformed lockfiles. Route that to
- * the debug logger so scans do not spam the user's terminal.
- */
-function interpretGemfileLock(fileContents: string): LockFileMeta {
-  const originalWarn = console.warn;
-  console.warn = (...args: unknown[]) => {
-    debug(`@snyk/gemfile: ${args.map(String).join(" ")}`);
-  };
-  try {
-    return gemfile.interpret(fileContents, true) as LockFileMeta;
-  } finally {
-    console.warn = originalWarn;
-  }
-}
-
-/**
- * Convert Gemfile.lock contents into a nested dependency map, matching the
- * Snyk CLI rubygems plugin (gemfile-lock-to-dependencies).
- */
-function gemfileLockToDependencies(fileContents: string): {
-  [name: string]: GemDepTree;
-} {
-  const lockFile = interpretGemfileLock(fileContents);
-
-  // Malformed lockfiles that are not Gemfile.lock-shaped yield no DEPENDENCIES
-  // section; skip them rather than emitting an empty graph.
-  if (!lockFile.dependencies) {
+function gemfileLockToDependencies(fileContents: string): GemDepTreeMap {
+  const meta = gemfile.interpret(fileContents, true, { warn: debugWarn });
+  // Lockfiles without a DEPENDENCIES section are not Gemfile.lock-shaped.
+  if (!meta.dependencies) {
     throw new Error("Invalid Gemfile.lock: missing DEPENDENCIES section");
   }
-
-  return Object.keys(lockFile.dependencies)
-    .map((dep) => dep.match(/[^!]+/)![0])
-    .reduce(
-      gemfileReducer(lockFile, new Map<string, GemDepTree>(), []),
-      {} as { [name: string]: GemDepTree },
-    );
-}
-
-function detectCycles(dep: string, chain: string[]): void {
-  if (chain.indexOf(dep) >= 0) {
-    throw new Error("Cyclic dependency detected in lockfile");
-  }
-}
-
-function gemfileReducer(
-  lockFile: LockFileMeta,
-  allDeps: Map<string, GemDepTree>,
-  ancestors: string[],
-) {
-  return (
-    deps: { [name: string]: GemDepTree },
-    dep: string,
-  ): { [name: string]: GemDepTree } => {
-    const gemspec = lockFile.specs?.[dep];
-    // Specs may omit some DEPENDENCIES entries (e.g. bundler itself).
-    if (gemspec) {
-      detectCycles(dep, ancestors);
-      if (allDeps.has(dep)) {
-        deps[dep] = allDeps.get(dep)!;
-      } else {
-        deps[dep] = {
-          name: dep,
-          version: gemspec.version || "",
-          dependencies: {},
-        };
-        allDeps.set(dep, deps[dep]);
-        deps[dep].dependencies = Object.keys(gemspec)
-          .filter((k) => k !== "version")
-          .reduce(
-            gemfileReducer(lockFile, allDeps, ancestors.concat([dep])),
-            {},
-          );
-      }
-    }
-    return deps;
-  };
+  return gemfile.gemfileLockToDependencies(fileContents, { warn: debugWarn });
 }
 
 function toPosix(filePath: string): string {
@@ -165,7 +88,7 @@ export async function rubyFilesToScannedProjects(
   const lockPaths = findGemfileLockPaths(filePathToContent);
 
   for (const pathPair of lockPaths) {
-    let dependencies: { [name: string]: GemDepTree };
+    let dependencies: GemDepTreeMap;
     try {
       dependencies = gemfileLockToDependencies(
         filePathToContent[pathPair.lock],
