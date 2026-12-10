@@ -10,25 +10,33 @@ import { ExtractAction, ExtractedLayers, SymlinkMap } from "./types";
 const WHITEOUT_PREFIX = ".wh.";
 const OPAQUE_WHITEOUT = ".wh..wh..opq";
 
+function splitPath(filename: string): { dir: string; base: string } {
+  const index = Math.max(filename.lastIndexOf("/"), filename.lastIndexOf("\\"));
+  return {
+    dir: filename.slice(0, index + 1),
+    base: filename.slice(index + 1),
+  };
+}
+
 export function isWhitedOutFile(filename: string): boolean {
-  return path.posix.basename(filename).startsWith(WHITEOUT_PREFIX);
+  return splitPath(filename).base.startsWith(WHITEOUT_PREFIX);
 }
 
 export function isOpaqueWhiteout(filename: string): boolean {
-  return path.posix.basename(filename) === OPAQUE_WHITEOUT;
+  return splitPath(filename).base === OPAQUE_WHITEOUT;
 }
 
 /**
  * Returns the path hidden in lower layers by a whiteout entry: the removed
  * path for a plain whiteout, or the directory itself for an opaque whiteout.
+ * Keys use the host separator, so both "/" and "\\" are accepted and kept.
  */
 export function whiteoutTarget(filename: string): string {
-  const dir = path.posix.dirname(filename);
-  if (isOpaqueWhiteout(filename)) {
-    return dir;
+  const { dir, base } = splitPath(filename);
+  if (base === OPAQUE_WHITEOUT) {
+    return dir.length > 1 ? dir.slice(0, -1) : dir;
   }
-  const name = path.posix.basename(filename).slice(WHITEOUT_PREFIX.length);
-  return path.posix.join(dir, name);
+  return dir + base.slice(WHITEOUT_PREFIX.length);
 }
 
 const debug = Debug("snyk");

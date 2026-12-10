@@ -371,10 +371,10 @@ function getContent(
 }
 
 function isFileInFolder(file: string, folder: string): boolean {
-  const folderPath = path.normalize(folder);
-  const filePath = path.normalize(file);
+  const folderPath = path.posix.normalize(folder.replace(/\\/g, "/"));
+  const filePath = path.posix.normalize(file.replace(/\\/g, "/"));
 
-  return filePath.startsWith(path.join(folderPath, path.sep));
+  return filePath.startsWith(path.posix.join(folderPath, "/"));
 }
 
 function isFileInARemovedFolder(
