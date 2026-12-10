@@ -11,7 +11,7 @@ import { PluginOptions } from "../types";
 import * as dockerExtractor from "./docker-archive";
 import { InvalidArchiveError } from "./generic-archive-extractor";
 import * as kanikoExtractor from "./kaniko-archive";
-import { isWhitedOutFile } from "./layer";
+import { isWhitedOutFile, whiteoutTarget } from "./layer";
 import * as ociExtractor from "./oci-archive";
 import {
   DockerArchiveManifest,
@@ -277,7 +277,7 @@ export function symlinksWithLatestModifications(
     if (fileLayer) {
       for (const filename of Object.keys(fileLayer)) {
         if (isWhitedOutFile(filename)) {
-          removedPathsToIgnore.add(filename.replace(/.wh./, ""));
+          removedPathsToIgnore.add(whiteoutTarget(filename));
         }
       }
     }
@@ -295,7 +295,7 @@ function isSymlinkInARemovedFolder(
   );
 }
 
-function layersWithLatestFileModifications(
+export function layersWithLatestFileModifications(
   layers: ExtractedLayers[],
 ): ExtractedLayers {
   const extractedLayers: ExtractedLayers = {};
@@ -303,27 +303,25 @@ function layersWithLatestFileModifications(
 
   // TODO: This removes the information about the layer name, maybe we would need it in the future?
   for (const layer of layers) {
-    // go over extracted files products found in this layer
+    // A whiteout only hides paths in lower layers, so it is applied after
+    // this layer's own entries are merged.
+    const layerWhiteouts: string[] = [];
     for (const filename of Object.keys(layer)) {
-      // if finding a deleted file - trimming to its original file name for excluding it from extractedLayers
-      // + not adding this file
       if (isWhitedOutFile(filename)) {
-        removedFilesToIgnore.add(filename.replace(/.wh./, ""));
+        layerWhiteouts.push(whiteoutTarget(filename));
         continue;
       }
-      // not adding previously found to be whited out files to extractedLayers
       if (removedFilesToIgnore.has(filename)) {
         continue;
       }
-      // not adding path that has removed path as parent
       if (isFileInARemovedFolder(filename, removedFilesToIgnore)) {
         continue;
       }
-      // file not already in extractedLayers
       if (!Reflect.has(extractedLayers, filename)) {
         extractedLayers[filename] = layer[filename];
       }
     }
+    layerWhiteouts.forEach((target) => removedFilesToIgnore.add(target));
   }
   return extractedLayers;
 }

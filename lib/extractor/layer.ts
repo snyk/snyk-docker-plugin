@@ -7,8 +7,28 @@ import { applyCallbacks, isResultEmpty } from "./callbacks";
 import { decompressMaybe } from "./decompress-maybe";
 import { ExtractAction, ExtractedLayers, SymlinkMap } from "./types";
 
-export function isWhitedOutFile(filename: string) {
-  return filename.match(/.wh./gm);
+const WHITEOUT_PREFIX = ".wh.";
+const OPAQUE_WHITEOUT = ".wh..wh..opq";
+
+export function isWhitedOutFile(filename: string): boolean {
+  return path.posix.basename(filename).startsWith(WHITEOUT_PREFIX);
+}
+
+export function isOpaqueWhiteout(filename: string): boolean {
+  return path.posix.basename(filename) === OPAQUE_WHITEOUT;
+}
+
+/**
+ * Returns the path hidden in lower layers by a whiteout entry: the removed
+ * path for a plain whiteout, or the directory itself for an opaque whiteout.
+ */
+export function whiteoutTarget(filename: string): string {
+  const dir = path.posix.dirname(filename);
+  if (isOpaqueWhiteout(filename)) {
+    return dir;
+  }
+  const name = path.posix.basename(filename).slice(WHITEOUT_PREFIX.length);
+  return path.posix.join(dir, name);
 }
 
 const debug = Debug("snyk");
