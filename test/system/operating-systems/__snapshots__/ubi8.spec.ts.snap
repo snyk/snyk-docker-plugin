@@ -10204,7 +10204,7 @@ exports[`redhat modules tests should correctly analyze redhat module 1`] = `
                   "deps": [
                     {
                       "nodeId": "isexe@2.0.0",
-                },
+                    },
                   ],
                   "nodeId": "which@1.3.1",
                   "pkgId": "which@1.3.1",
