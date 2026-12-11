@@ -1,4 +1,4 @@
-FROM alpine:3.12.0
+FROM alpine:3.25.0
 
 RUN apk add libssl nonexistent fixture
 
