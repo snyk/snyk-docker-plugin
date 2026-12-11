@@ -1,7 +1,12 @@
 import * as fs from "fs";
 import * as path from "path";
 import * as tar from "tar-stream";
-import { extractImageLayer } from "../../../lib/extractor/layer";
+import {
+  extractImageLayer,
+  isOpaqueWhiteout,
+  isWhitedOutFile,
+  whitedOutPath,
+} from "../../../lib/extractor/layer";
 import { ExtractAction } from "../../../lib/extractor/types";
 import { getGoModulesContentAction } from "../../../lib/go-parser";
 const getFixture = (fixturePath) =>
@@ -66,5 +71,46 @@ describe("layer extractor: symlink capture", () => {
         "/usr/share/foo/libfoo.so",
       [path.join(path.sep, "bin")]: "/usr/bin",
     });
+  });
+});
+
+describe("whiteout helpers", () => {
+  it.each([".wh.foo", "/a/.wh.foo", "/a/.wh..wh..opq", ".wh..wh..opq"])(
+    "treats %s as a whiteout",
+    (filename) => {
+      expect(isWhitedOutFile(filename)).toBe(true);
+    },
+  );
+
+  it.each([
+    "/srv/whatsapp/x",
+    "/opt/dwh-service/x",
+    "/home/whoami/x",
+    "/a/b.wh.c",
+    "/a/.wh/x",
+    "/a/x.wh.",
+  ])("does not treat %s as a whiteout", (filename) => {
+    expect(isWhitedOutFile(filename)).toBe(false);
+  });
+
+  it("recognises only the opaque marker as an opaque whiteout", () => {
+    expect(isOpaqueWhiteout("/a/.wh..wh..opq")).toBe(true);
+    expect(isOpaqueWhiteout("/a/.wh.foo")).toBe(false);
+    expect(isOpaqueWhiteout("/a/x.wh..wh..opq")).toBe(false);
+  });
+
+  it.each([
+    ["/a/.wh.foo", "/a/foo"],
+    ["/.wh.bin", "/bin"],
+    ["/a/.wh.x.wh.y", "/a/x.wh.y"],
+    ["/a/b/.wh..wh..opq", "/a/b"],
+    ["\\a\\.wh.foo", "\\a\\foo"],
+    ["\\a\\b\\.wh..wh..opq", "\\a\\b"],
+  ])("maps %s to the hidden path %s", (filename, hidden) => {
+    expect(whitedOutPath(filename)).toBe(hidden);
+  });
+
+  it("maps a root opaque whiteout to the root directory", () => {
+    expect(whitedOutPath("/.wh..wh..opq")).toBe(path.sep);
   });
 });
