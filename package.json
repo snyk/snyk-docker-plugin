@@ -50,7 +50,7 @@
     "packageurl-js": "1.2.0",
     "semver": "^7.8.6",
     "shescape": "^2.1.15",
-    "snyk-nodejs-lockfile-parser": "^2.10.10",
+    "snyk-nodejs-lockfile-parser": "^2.10.3",
     "snyk-poetry-lockfile-parser": "1.10.1",
     "snyk-resolve-deps": "^4.10.3",
     "tar-stream": "^2.2.0",
