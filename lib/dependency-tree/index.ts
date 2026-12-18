@@ -1,6 +1,8 @@
 import { AnalyzedPackageWithVersion, OSRelease } from "../analyzer/types";
 import { DepTree, DepTreeDep } from "../types";
 
+const DEP_FREQ_THRESHOLD = 100;
+
 /** @deprecated Should implement a new function to build a dependency graph instead. */
 export function buildTree(
   targetImage: string,
@@ -73,7 +75,6 @@ export function buildTree(
       depsCounts,
     );
   }
-  const DEP_FREQ_THRESHOLD = 100;
   const tooFrequentDepNames = Object.keys(depsCounts).filter((depName) => {
     return depsCounts[depName] > DEP_FREQ_THRESHOLD;
   });
@@ -225,7 +226,14 @@ function countDepsRecursive(
     return;
   }
 
-  depCounts[realName] = (depCounts[realName] || 0) + 1;
+  const seen = depCounts[realName] || 0;
+  depCounts[realName] = seen + 1;
+  // For software with many densely connected packages, counting every path
+  // can take exponential time. For example ROS Jazzy, which has 201 packages
+  // in 30 layers.
+  if (seen > DEP_FREQ_THRESHOLD) {
+    return;
+  }
 
   const newAncestors = new Set(ancestors).add(realName);
   const deps = depInfo.Deps || {};
