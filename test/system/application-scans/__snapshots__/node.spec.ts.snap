@@ -57761,11 +57761,6 @@ exports[`node application scans should generate a scanResult from multiple node.
               },
               {
                 "deps": [],
-                "nodeId": "isexe@2.0.0",
-                "pkgId": "isexe@2.0.0",
-              },
-              {
-                "deps": [],
                 "nodeId": "lazy-property@1.0.0",
                 "pkgId": "lazy-property@1.0.0",
               },
@@ -58398,6 +58393,20 @@ exports[`node application scans should generate a scanResult from multiple node.
                 "pkgId": "tar@4.4.13",
               },
               {
+                "deps": [],
+                "nodeId": "isexe@2.0.0",
+                "pkgId": "isexe@2.0.0",
+              },
+              {
+                "deps": [
+                  {
+                    "nodeId": "isexe@2.0.0",
+                  },
+                ],
+                "nodeId": "which@1.3.1",
+                "pkgId": "which@1.3.1",
+              },
+              {
                 "deps": [
                   {
                     "nodeId": "env-paths@2.2.0",
@@ -58428,6 +58437,9 @@ exports[`node application scans should generate a scanResult from multiple node.
                   },
                   {
                     "nodeId": "tar@4.4.13",
+                  },
+                  {
+                    "nodeId": "which@1.3.1",
                   },
                 ],
                 "nodeId": "node-gyp@5.1.0",
@@ -58470,6 +58482,9 @@ exports[`node application scans should generate a scanResult from multiple node.
                   },
                   {
                     "nodeId": "umask@1.1.0",
+                  },
+                  {
+                    "nodeId": "which@1.3.1",
                   },
                 ],
                 "nodeId": "npm-lifecycle@3.1.4",
@@ -58897,6 +58912,9 @@ exports[`node application scans should generate a scanResult from multiple node.
                   },
                   {
                     "nodeId": "unique-filename@1.1.1",
+                  },
+                  {
+                    "nodeId": "which@1.3.1",
                   },
                 ],
                 "nodeId": "pacote@9.5.12",
@@ -59375,6 +59393,9 @@ exports[`node application scans should generate a scanResult from multiple node.
                   },
                   {
                     "nodeId": "shebang-command@1.2.0",
+                  },
+                  {
+                    "nodeId": "which@1.3.1",
                   },
                 ],
                 "nodeId": "cross-spawn@5.1.0",
@@ -59929,6 +59950,9 @@ exports[`node application scans should generate a scanResult from multiple node.
                   {
                     "nodeId": "shebang-command@1.2.0",
                   },
+                  {
+                    "nodeId": "which@1.3.1",
+                  },
                 ],
                 "nodeId": "cross-spawn@6.0.5",
                 "pkgId": "cross-spawn@6.0.5",
@@ -60040,6 +60064,11 @@ exports[`node application scans should generate a scanResult from multiple node.
               },
               {
                 "deps": [],
+                "nodeId": "which-module@2.0.0",
+                "pkgId": "which-module@2.0.0",
+              },
+              {
+                "deps": [],
                 "nodeId": "y18n@3.2.1",
                 "pkgId": "y18n@3.2.1",
               },
@@ -60082,6 +60111,9 @@ exports[`node application scans should generate a scanResult from multiple node.
                     "nodeId": "string-width@2.1.1",
                   },
                   {
+                    "nodeId": "which-module@2.0.0",
+                  },
+                  {
                     "nodeId": "y18n@3.2.1",
                   },
                   {
@@ -60107,6 +60139,9 @@ exports[`node application scans should generate a scanResult from multiple node.
                   },
                   {
                     "nodeId": "update-notifier@2.5.0",
+                  },
+                  {
+                    "nodeId": "which@1.3.1",
                   },
                   {
                     "nodeId": "y18n@4.0.0",
@@ -60706,9 +60741,6 @@ exports[`node application scans should generate a scanResult from multiple node.
                     "nodeId": "is-cidr@3.0.0",
                   },
                   {
-                    "nodeId": "isexe@2.0.0",
-                  },
-                  {
                     "nodeId": "json-parse-better-errors@1.0.2",
                   },
                   {
@@ -60944,6 +60976,9 @@ exports[`node application scans should generate a scanResult from multiple node.
                   },
                   {
                     "nodeId": "validate-npm-package-name@3.0.0",
+                  },
+                  {
+                    "nodeId": "which@1.3.1",
                   },
                   {
                     "nodeId": "worker-farm@1.7.0",
@@ -61873,13 +61908,6 @@ exports[`node application scans should generate a scanResult from multiple node.
               },
             },
             {
-              "id": "isexe@2.0.0",
-              "info": {
-                "name": "isexe",
-                "version": "2.0.0",
-              },
-            },
-            {
               "id": "lazy-property@1.0.0",
               "info": {
                 "name": "lazy-property",
@@ -62332,6 +62360,20 @@ exports[`node application scans should generate a scanResult from multiple node.
               "info": {
                 "name": "tar",
                 "version": "4.4.13",
+              },
+            },
+            {
+              "id": "isexe@2.0.0",
+              "info": {
+                "name": "isexe",
+                "version": "2.0.0",
+              },
+            },
+            {
+              "id": "which@1.3.1",
+              "info": {
+                "name": "which",
+                "version": "1.3.1",
               },
             },
             {
@@ -63340,6 +63382,13 @@ exports[`node application scans should generate a scanResult from multiple node.
               "info": {
                 "name": "require-main-filename",
                 "version": "1.0.1",
+              },
+            },
+            {
+              "id": "which-module@2.0.0",
+              "info": {
+                "name": "which-module",
+                "version": "2.0.0",
               },
             },
             {

@@ -101,4 +101,17 @@ describe("symlinksWithLatestModifications", () => {
       symlinksWithLatestModifications(symlinkLayers, fileLayers),
     ).toBeUndefined();
   });
+
+  it("hides older symlinks under an opaque directory but keeps the opaque layer's own", () => {
+    const symlinkLayers: SymlinkMap[] = [
+      { "/opt/app/current": "releases/2" },
+      { "/opt/app/previous": "releases/1", "/optional": "opt" },
+    ];
+    const fileLayers: ExtractedLayers[] = [{ "/opt/.wh..wh..opq": {} }, {}];
+
+    expect(symlinksWithLatestModifications(symlinkLayers, fileLayers)).toEqual({
+      "/opt/app/current": "releases/2",
+      "/optional": "opt",
+    });
+  });
 });

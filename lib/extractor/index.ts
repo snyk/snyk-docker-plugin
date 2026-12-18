@@ -11,7 +11,7 @@ import { PluginOptions } from "../types";
 import * as dockerExtractor from "./docker-archive";
 import { InvalidArchiveError } from "./generic-archive-extractor";
 import * as kanikoExtractor from "./kaniko-archive";
-import { isWhitedOutFile } from "./layer";
+import { isWhitedOutFile, whitedOutPath } from "./layer";
 import * as ociExtractor from "./oci-archive";
 import {
   DockerArchiveManifest,
@@ -277,7 +277,7 @@ export function symlinksWithLatestModifications(
     if (fileLayer) {
       for (const filename of Object.keys(fileLayer)) {
         if (isWhitedOutFile(filename)) {
-          removedPathsToIgnore.add(filename.replace(/.wh./, ""));
+          removedPathsToIgnore.add(whitedOutPath(filename));
         }
       }
     }
@@ -302,13 +302,16 @@ function layersWithLatestFileModifications(
   const removedFilesToIgnore: Set<string> = new Set();
 
   // TODO: This removes the information about the layer name, maybe we would need it in the future?
+  // Layers arrive newest-first. A whiteout only hides paths in lower (older)
+  // layers, so each layer's whiteouts are registered after its own files.
   for (const layer of layers) {
+    const layerWhiteouts: string[] = [];
     // go over extracted files products found in this layer
     for (const filename of Object.keys(layer)) {
-      // if finding a deleted file - trimming to its original file name for excluding it from extractedLayers
-      // + not adding this file
+      // whiteout markers (including opaque ones) are never reported as files;
+      // they record the deleted file, or the opaque directory, to hide below
       if (isWhitedOutFile(filename)) {
-        removedFilesToIgnore.add(filename.replace(/.wh./, ""));
+        layerWhiteouts.push(whitedOutPath(filename));
         continue;
       }
       // not adding previously found to be whited out files to extractedLayers
@@ -323,6 +326,9 @@ function layersWithLatestFileModifications(
       if (!Reflect.has(extractedLayers, filename)) {
         extractedLayers[filename] = layer[filename];
       }
+    }
+    for (const removedPath of layerWhiteouts) {
+      removedFilesToIgnore.add(removedPath);
     }
   }
   return extractedLayers;

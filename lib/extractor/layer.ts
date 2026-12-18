@@ -7,8 +7,32 @@ import { applyCallbacks, isResultEmpty } from "./callbacks";
 import { decompressMaybe } from "./decompress-maybe";
 import { ExtractAction, ExtractedLayers, SymlinkMap } from "./types";
 
-export function isWhitedOutFile(filename: string) {
-  return filename.match(/.wh./gm);
+// OCI image spec whiteouts: a basename starting with ".wh." deletes the
+// sibling of the same name in lower layers, and ".wh..wh..opq" makes its
+// directory opaque, hiding everything lower layers put in it. Paths may use
+// either separator because extracted paths are joined with path.sep.
+const WHITEOUT_FILE = /(^|[/\\])\.wh\.([^/\\]*)$/;
+const OPAQUE_WHITEOUT_FILE = /(^|[/\\])\.wh\.\.wh\.\.opq$/;
+
+export function isWhitedOutFile(filename: string): boolean {
+  return WHITEOUT_FILE.test(filename);
+}
+
+export function isOpaqueWhiteout(filename: string): boolean {
+  return OPAQUE_WHITEOUT_FILE.test(filename);
+}
+
+/**
+ * Returns the path a whiteout hides in lower layers: the deleted file for a
+ * regular whiteout, or the opaque directory for an opaque whiteout.
+ */
+export function whitedOutPath(filename: string): string {
+  if (isOpaqueWhiteout(filename)) {
+    const dir = filename.replace(OPAQUE_WHITEOUT_FILE, "");
+    // An opaque whiteout at the image root hides the whole root.
+    return dir === "" ? path.sep : dir;
+  }
+  return filename.replace(WHITEOUT_FILE, "$1$2");
 }
 
 const debug = Debug("snyk");
